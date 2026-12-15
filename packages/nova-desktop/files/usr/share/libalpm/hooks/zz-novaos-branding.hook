@@ -1,0 +1,13 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = nova-desktop
+Target = cachyos-hooks
+Target = filesystem
+Target = lsb-release
+
+[Action]
+Description = NovaOS-naam instellen...
+When = PostTransaction
+Exec = /usr/share/libalpm/scripts/novaos-branding

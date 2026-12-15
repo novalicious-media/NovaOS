@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Draait bij elke aanmelding. Kiest alleen de eerste keer automatisch een stand.
+set -u
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}/novaos"
+if [[ ! -e $cfg/mode ]]; then
+    eval "$(nova-detect)"
+    for _ in {1..40}; do     # wachten tot het bureaublad er is
+        gdbus introspect --session --dest org.kde.plasmashell --object-path /PlasmaShell >/dev/null 2>&1 && break
+        sleep .5
+    done
+    nova-mode "$stand" >/dev/null
+fi

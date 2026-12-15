@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# boot-test.sh <iso> <uefi|bios> <uitvoermap>: start de ISO in QEMU en maakt elke 30 seconden een schermafdruk.
+# Slaagt als het NovaOS-bureaublad (veel rood en zwart) in beeld komt.
+set -euo pipefail
+iso=$1 fw=$2 out=$3; mkdir -p "$out"; sock=$(mktemp -u); ok=0
+args=(-m 6G -smp 2 -cdrom "$iso" -boot d -vga virtio -display none -monitor "unix:$sock,server,nowait" -nic user)
+if [[ -r /dev/kvm && -w /dev/kvm ]]; then args+=(-enable-kvm -cpu host); fi
+if [[ $fw == uefi ]]; then
+    code=$(ls /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd 2>/dev/null | head -1)
+    cp "${code/CODE/VARS}" "$out/vars.fd"
+    args+=(-drive "if=pflash,format=raw,readonly=on,file=$code" -drive "if=pflash,format=raw,file=$out/vars.fd")
+fi
+qemu-system-x86_64 "${args[@]}" & vm=$!
+trap 'kill $vm 2>/dev/null || true' EXIT
+hmp() { python3 - "$sock" "$1" <<'P'
+import socket, sys, time
+s = socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); time.sleep(.3); s.recv(65536)
+s.sendall((sys.argv[2] + "\n").encode()); time.sleep(1.5)
+P
+}
+for i in $(seq 1 16); do
+    sleep 30
+    kill -0 "$vm" || { echo "De virtuele pc is gestopt."; exit 1; }
+    hmp "screendump $PWD/$out/scherm.ppm"
+    convert "$out/scherm.ppm" "$(printf '%s/%02d.png' "$out" "$i")"
+    # de rode linten van de achtergrond: rood duidelijk sterker dan groen, in het kwart rechtsonder
+    read -r r g < <(convert "$out/scherm.ppm" -gravity SouthEast -crop 40%x40%+0+0 +repage -resize '1x1!' -format '%[fx:round(255*r)] %[fx:round(255*g)]\n' info:)
+    echo "$((i*30)) s: rood=$r groen=$g"
+    if (( r > 70 && r > 3*g )); then ok=$((ok+1)); (( ok >= 3 )) && break; fi
+done
+(( ok >= 1 )) && echo "Geslaagd: het bureaublad staat in beeld." || { echo "Het bureaublad is niet herkend; bekijk de schermafdrukken."; exit 1; }

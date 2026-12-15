@@ -1,0 +1,53 @@
+name: NovaOS ISO
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["packages/**", "iso/**", "ci/**", ".github/workflows/iso.yml"]
+concurrency:
+  group: iso-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+
+jobs:
+  bouw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    container:
+      image: archlinux:base-devel
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+      - name: ISO bouwen
+        run: bash ci/build-inside.sh . uit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NovaOS-ISO
+          path: uit/*
+          compression-level: 0
+          retention-days: 14
+
+  starttest:
+    # start de ISO in een virtuele pc, met UEFI en met BIOS, en bewaart schermafdrukken
+    needs: bouw
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        firmware: [uefi, bios]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: NovaOS-ISO, path: uit }
+      - name: Starten en fotograferen
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq qemu-system-x86 ovmf imagemagick
+          sudo chmod 666 /dev/kvm
+          bash ci/boot-test.sh uit/NovaOS-*.iso ${{ matrix.firmware }} beelden
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: starttest-${{ matrix.firmware }}
+          path: beelden/*

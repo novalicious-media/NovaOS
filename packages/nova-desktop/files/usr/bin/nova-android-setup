@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Zet Waydroid (Android) klaar. Wordt door nova-run gestart, met sudo.
+set -euo pipefail
+(( EUID == 0 )) || { echo "Start dit met sudo."; exit 1; }
+if lsmod | grep -q '^nvidia '; then
+    echo "Let op: met de NVIDIA-driver tekent Android op de processor. Apps werken, games zijn traag."
+fi
+waydroid init
+systemctl enable --now waydroid-container.service
+if command -v ufw >/dev/null && ufw status | grep -q '^Status: active'; then
+    # zonder deze regels heeft Android geen internet achter de firewall
+    ufw allow in on waydroid0 to any port 53 >/dev/null
+    ufw allow in on waydroid0 to any port 67 proto udp >/dev/null
+    ufw route allow in on waydroid0 >/dev/null
+fi
+echo "Android is klaar voor gebruik."

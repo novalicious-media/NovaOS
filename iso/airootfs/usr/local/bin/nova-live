@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Welkomstvenster en start van de installatie in de live-omgeving.
+set -u
+case "${LANG:-}" in nl*) nl=1 ;; *) nl=0 ;; esac
+t() { if (( nl )); then echo "$1"; else echo "$2"; fi; }
+
+online() {
+    local u
+    for u in https://mirror.cachyos.org https://archlinux.org; do curl -fsI -m 8 "$u" >/dev/null 2>&1 && return 0; done
+    return 1
+}
+
+start_install() {
+    until online; do
+        kdialog --title NovaOS --warningcontinuecancel "$(t \
+            'Installeren heeft internet nodig. Maak verbinding via het netwerkicoon rechtsboven en ga dan verder.' \
+            'Installing needs internet. Connect using the network icon at the top right, then continue.')" || return 0
+    done
+    kdialog --title NovaOS --passivepopup "$(t 'Installatieprogramma wordt gestart...' 'Starting the installer...')" 10 &
+    if ! /usr/local/bin/calamares-online.sh; then
+        kdialog --title NovaOS --error "$(t 'Het installatieprogramma stopte met een fout. Logboek: ~/cachy-install.log' 'The installer stopped with an error. Log: ~/cachy-install.log')"
+    fi
+}
+
+if [[ ${1:-} == --install ]]; then start_install; exit; fi
+sleep 3
+if kdialog --title NovaOS --icon novaos \
+    --yes-label "$(t 'NovaOS installeren' 'Install NovaOS')" --no-label "$(t 'Eerst uitproberen' 'Try it first')" \
+    --yesno "$(t 'Welkom bij NovaOS. Uitproberen verandert niets aan deze computer.' 'Welcome to NovaOS. Trying it changes nothing on this computer.')"; then
+    start_install
+fi

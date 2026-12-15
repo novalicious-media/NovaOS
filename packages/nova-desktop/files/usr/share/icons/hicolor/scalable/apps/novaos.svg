@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="a" x1="40" y1="20" x2="216" y2="236" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff5a5f"/><stop offset=".45" stop-color="#e5132b"/><stop offset="1" stop-color="#7d0616"/>
+    </linearGradient>
+  </defs>
+  <!-- vierpuntige nova, diagonaal doorgesneden zodat er een N-lijn ontstaat -->
+  <path fill="url(#a)" d="M128 8C135 78 150 106 168 116L88 196C82 168 62 138 8 128C78 121 121 92 128 8Z"/>
+  <path fill="url(#a)" d="M248 128C178 135 135 164 128 248C121 178 106 150 88 140L168 60C174 88 194 118 248 128Z" opacity=".92" transform="translate(6 6) scale(.975)"/>
+</svg>

@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Maakt van het CachyOS-installatieprogramma het NovaOS-installatieprogramma.
+
+Draait in de live-omgeving, vlak nadat cachyos-calamares is bijgewerkt en vlak voor de start.
+Alles wordt eerst gecontroleerd en pas daarna geschreven: verandert CachyOS iets waardoor een
+aanpassing niet meer past, dan stopt dit script met een duidelijke melding en blijft alles intact.
+"""
+import os, re, shutil, sys
+from pathlib import Path
+
+ROOT = Path(os.environ.get("NOVA_ROOT", "/"))
+CAL = ROOT / "etc/calamares"
+BRAND = ROOT / "usr/share/calamares/branding"
+OURS = ROOT / "usr/share/novaos-installer"
+DESKTOPS_WEG = {"GNOME-Desktop", "Cosmic", "Niri", "Cinnamon", "Budgie-Desktop", "MATE-Desktop", "Xfce4", "LXQT-Desktop",
+                "LXDE-Desktop", "Hyprland", "MangoWM", "Sway", "Wayfire", "i3-Window-Manager", "Qtile", "bspwm", "Openbox"}
+
+
+class Past(Exception):
+    pass
+
+
+def sub(text, pattern, repl, what, count=1):
+    new, n = re.subn(pattern, repl, text, count=count, flags=re.M)
+    if not n:
+        raise Past(f"kon dit niet vinden: {what}")
+    return new
+
+
+def settings(t):
+    t = sub(t, r"^branding:\s*\S+", "branding: novaos", "branding in settings.conf")
+    # bureaubladkeuze vervalt: NovaOS heeft er één
+    t = sub(t, r"^\s*- packagechooser@desktop\s*\n", "", "stap packagechooser@desktop")
+    t = sub(t, r"^- id:\s+desktop\n\s+module:\s+packagechooser\n\s+config:\s+\S+\n+", "", "instantie packagechooser desktop")
+    t = sub(t, r"^(instances:\s*\n)", r"""\1- id:       nova-copy
+  module:   shellprocess
+  config:   shellprocess_nova_copy.conf
+- id:       nova-install
+  module:   shellprocess
+  config:   shellprocess_nova_install.conf
+""", "lijst instances")
+    return sub(t, r"^(\s*)- packages@online\s*\n", r"\g<0>\1- shellprocess@nova-copy\n\1- shellprocess@nova-install\n", "stap packages@online")
+
+
+def groups(t, extra):
+    parts = re.split(r"(?m)^(?=- name:)", t)
+    out, kde = [parts[0]], False
+    for p in parts[1:]:
+        name = re.match(r'- name:\s*"?([^"\n]+?)"?\s*$', p, re.M).group(1)
+        if name in DESKTOPS_WEG:
+            continue
+        if name == "KDE-Desktop":
+            p, n = re.subn(r"(?m)^  selected: false", "  selected: true", p, count=1)
+            kde = bool(n) or "  selected: true" in p
+        if name == "CachyOS Packages":   # eigen welkomstvenster in plaats van CachyOS Hello
+            p = re.sub(r"(?m)^\s*- cachyos-hello\s*\n", "", p)
+        out.append(p if p.endswith("\n") else p + "\n")
+    if not kde:
+        raise Past("groep KDE-Desktop in netinstall.yaml")
+    return "".join(out) + extra
+
+
+def main():
+    if not (ROOT / "opt/novaos/pkg/nova-desktop.pkg.tar.zst").is_file():
+        raise Past("pakket /opt/novaos/pkg/nova-desktop.pkg.tar.zst")
+    new = {}
+    f = CAL / "settings.conf"
+    if "nova-install" in f.read_text():
+        print("Installatieprogramma was al aangepast."); return
+    new[f] = settings(f.read_text())
+
+    f = CAL / "modules/netinstall.yaml"
+    new[f] = groups(f.read_text(), (OURS / "netinstall-nova.yaml").read_text())
+    f = CAL / "modules/netinstall.conf"     # alleen onze lokale lijst, niet die van internet
+    new[f] = sub(f.read_text(), r"^\s*- https?://\S+netinstall\.yaml\s*\n", "", "internetadres in netinstall.conf", count=0)
+    if "file:///etc/calamares/modules/netinstall.yaml" not in new[f]:
+        raise Past("lokale lijst in netinstall.conf")
+
+    f = CAL / "modules/plymouthcfg.conf"
+    new[f] = sub(f.read_text(), r"^(plymouth_theme(?:_amdgpu)?):.*$", r"\1: novaos", "plymouth_theme", count=0)
+    f = CAL / "scripts/bootloader-post-setup"
+    new[f] = f.read_text().replace('TARGET_OS_NAME="CachyOS"', 'TARGET_OS_NAME="NovaOS"')
+    for n in ("copy", "install"):
+        new[CAL / f"modules/shellprocess_nova_{n}.conf"] = (OURS / f"shellprocess_nova_{n}.conf").read_text()
+
+    desc = (BRAND / "cachyos/branding.desc").read_text()
+    desc = sub(desc, r"^componentName:.*$", "componentName: novaos", "componentName")
+    for k in ("productName", "shortProductName", "versionedName", "shortVersionedName", "bootloaderEntryName"):
+        desc = sub(desc, rf"^(\s+{k}:\s*).*$", r"\1NovaOS", k)
+    for k, v in (("SidebarBackground", "#0E0D10"), ("SidebarText", "#F0F0F3"), ("SidebarTextCurrent", "#FFFFFF"), ("SidebarBackgroundCurrent", "#C81026")):
+        desc = sub(desc, rf"^(\s+{k}:\s*).*$", rf'\1"{v}"', k)
+
+    shutil.copytree(BRAND / "cachyos", BRAND / "novaos", dirs_exist_ok=True)
+    shutil.copytree(OURS / "branding", BRAND / "novaos", dirs_exist_ok=True)
+    (BRAND / "novaos/branding.desc").write_text(desc)
+    for path, text in new.items():
+        mode = path.stat().st_mode if path.exists() else 0o644
+        path.write_text(text); path.chmod(mode & 0o777)
+    print("NovaOS-installatieprogramma staat klaar.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (Past, OSError, AttributeError) as e:
+        print(f"NovaOS kan het installatieprogramma niet aanpassen: {e}", file=sys.stderr)
+        sys.exit(1)

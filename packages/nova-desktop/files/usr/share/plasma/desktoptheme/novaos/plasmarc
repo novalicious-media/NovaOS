@@ -1,0 +1,17 @@
+[Wallpaper]
+defaultWallpaperTheme=NovaOS
+defaultFileSuffix=.jpg
+defaultWidth=3840
+defaultHeight=2160
+
+[ContrastEffect]
+enabled=true
+contrast=1.0
+intensity=0.85
+saturation=1.8
+
+[BlurBehindEffect]
+enabled=true
+
+[AdaptiveTransparency]
+enabled=true

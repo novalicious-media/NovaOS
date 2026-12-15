@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""nova-run: opent Windows-programma's (.exe, .msi, .lnk) en Android-apps (.apk).
+
+Windows-programma's draaien met Proton via umu-launcher, samen in een eigen map:
+~/.local/share/novaos/windows. Snelkoppelingen die een installatieprogramma maakt,
+komen vanzelf in het NovaOS-menu.
+"""
+import hashlib, os, shutil, subprocess, sys
+from pathlib import Path
+
+HOME = Path.home()
+DATA = Path(os.environ.get("XDG_DATA_HOME", HOME / ".local/share"))
+PREFIX = DATA / "novaos/windows"
+APPS = DATA / "applications/novaos"
+PROTON = Path("/usr/share/steam/compatibilitytools.d/proton-cachyos-slr")
+SKIP = ("uninstall", "unins0", "readme", "website", "help", "license")
+NL = os.environ.get("LC_ALL", os.environ.get("LC_MESSAGES", os.environ.get("LANG", ""))).startswith("nl")
+
+
+def t(nl, en):
+    return nl if NL else en
+
+
+def say(kind, text):
+    if shutil.which("kdialog") and (os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")):
+        return subprocess.run(["kdialog", "--title", "NovaOS", kind, text]).returncode
+    print(text, file=sys.stderr)
+    return 1
+
+
+def env():
+    e = dict(os.environ, WINEPREFIX=str(PREFIX), GAMEID=os.environ.get("GAMEID", "umu-default"))
+    if PROTON.is_dir():
+        e.setdefault("PROTONPATH", str(PROTON))
+    return e
+
+
+def shortcuts():
+    """Alle snelkoppelingen in het startmenu en op het bureaublad van de Windows-map."""
+    c = PREFIX / "drive_c"
+    roots = [c / "ProgramData/Microsoft/Windows/Start Menu"]
+    for user in c.glob("users/*"):
+        roots += [user / "AppData/Roaming/Microsoft/Windows/Start Menu", user / "Desktop"]
+    found = {}
+    for r in roots:
+        if r.is_dir():
+            for f in sorted(r.rglob("*")):
+                if f.suffix.lower() == ".lnk" and not any(s in f.stem.lower() for s in SKIP):
+                    found.setdefault(f.stem, f)
+    return found
+
+
+def quote(s):
+    """Exec-aanhalingstekens volgens de Desktop Entry-specificatie."""
+    for a in ("\\", '"', "`", "$"):
+        s = s.replace(a, "\\" + a)
+    return '"' + s.replace("\\", "\\\\").replace("%", "%%") + '"'
+
+
+def sync_menu():
+    APPS.mkdir(parents=True, exist_ok=True)
+    keep = set()
+    for name, lnk in shortcuts().items():
+        ident = hashlib.sha1(str(lnk).encode()).hexdigest()[:10]
+        f = APPS / f"novaos-win-{ident}.desktop"
+        keep.add(f.name)
+        clean = name.replace("\n", " ")
+        f.write_text("[Desktop Entry]\nType=Application\nName=%s\nComment=Windows\nIcon=application-x-ms-dos-executable\n"
+                     "Exec=nova-run %s\nCategories=X-Windows;Utility;\n" % (clean, quote(str(lnk))))
+    for old in APPS.glob("novaos-win-*.desktop"):
+        if old.name not in keep:
+            old.unlink()
+    if shutil.which("kbuildsycoca6"):
+        subprocess.run(["kbuildsycoca6"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def windows(path, args):
+    if not shutil.which("umu-run"):
+        say("--error", t("Windows-ondersteuning is niet geïnstalleerd.\nVoer uit: sudo pacman -S cachyos-gaming-meta",
+                         "Windows support is not installed.\nRun: sudo pacman -S cachyos-gaming-meta"))
+        return 1
+    PREFIX.mkdir(parents=True, exist_ok=True)
+    ext = path.suffix.lower()
+    if ext == ".msi":
+        cmd = ["umu-run", "msiexec", "/i", "Z:" + str(path).replace("/", "\\")]
+    elif ext == ".lnk":
+        cmd = ["umu-run", "start", "/wait", "/unix", str(path)]
+    else:
+        cmd = ["umu-run", str(path)]
+    rc = subprocess.run(cmd + args, env=env(), cwd=path.parent).returncode
+    sync_menu()
+    return rc
+
+
+def android(path):
+    if not shutil.which("waydroid"):
+        say("--error", t("Android-ondersteuning is niet geïnstalleerd.\nVoer uit: sudo pacman -S waydroid",
+                         "Android support is not installed.\nRun: sudo pacman -S waydroid"))
+        return 1
+    if not Path("/var/lib/waydroid/waydroid.cfg").exists():
+        if say("--yesno", t("Android is nog niet ingesteld. Nu instellen? Dit downloadt ongeveer 1 GB.",
+                            "Android is not set up yet. Set it up now? This downloads about 1 GB.")) != 0:
+            return 1
+        rc = subprocess.run(["konsole", "-e", "sudo", "nova-android-setup"]).returncode
+        if rc or not Path("/var/lib/waydroid/waydroid.cfg").exists():
+            return rc or 1
+    session = subprocess.run(["waydroid", "status"], capture_output=True, text=True).stdout
+    if "RUNNING" not in session:
+        subprocess.Popen(["waydroid", "session", "start"], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for _ in range(60):
+            if "RUNNING" in subprocess.run(["waydroid", "status"], capture_output=True, text=True).stdout:
+                break
+            subprocess.run(["sleep", "1"])
+    rc = subprocess.run(["waydroid", "app", "install", str(path)]).returncode
+    say("--msgbox" if rc == 0 else "--error",
+        t("De app staat in het menu.", "The app is in the menu.") if rc == 0 else t("Installeren is mislukt.", "Installation failed."))
+    return rc
+
+
+def main(argv):
+    if argv == ["--sync-menu"]:
+        sync_menu(); return 0
+    if not argv or argv[0] in ("-h", "--help"):
+        print(__doc__); return 0 if argv else 2
+    path = Path(argv[0]).expanduser().absolute()
+    if not path.is_file():
+        say("--error", t(f"Bestand niet gevonden: {path}", f"File not found: {path}")); return 1
+    if path.suffix.lower() == ".apk":
+        return android(path)
+    if path.suffix.lower() in (".exe", ".msi", ".lnk", ".bat"):
+        return windows(path, argv[1:])
+    say("--error", t("nova-run opent alleen .exe, .msi, .lnk, .bat en .apk.", "nova-run only opens .exe, .msi, .lnk, .bat and .apk."))
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

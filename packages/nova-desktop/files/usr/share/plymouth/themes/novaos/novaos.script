@@ -1,0 +1,59 @@
+Window.SetBackgroundTopColor(0.030, 0.026, 0.032);
+Window.SetBackgroundBottomColor(0.060, 0.010, 0.018);
+W = Window.GetWidth(); H = Window.GetHeight(); X0 = Window.GetX(); Y0 = Window.GetY();
+
+logo.image = Image("logo.png");
+logo.sprite = Sprite(logo.image);
+logo.x = X0 + W / 2 - logo.image.GetWidth() / 2;
+logo.y = Y0 + H * 0.42 - logo.image.GetHeight() / 2;
+logo.sprite.SetPosition(logo.x, logo.y, 10);
+
+dot = Image("dot.png");
+n = 5;
+for (i = 0; i < n; i++) {
+    dots[i] = Sprite(dot);
+    dots[i].SetPosition(X0 + W / 2 + (i - (n - 1) / 2) * 24 - dot.GetWidth() / 2, Y0 + H * 0.70, 10);
+}
+t = 0;
+fun refresh() {
+    global.t = global.t + 0.06;
+    for (i = 0; i < n; i++) {
+        v = Math.Sin(global.t - i * 0.7);
+        if (v < 0) v = 0;
+        dots[i].SetOpacity(0.18 + 0.82 * v);
+    }
+}
+Plymouth.SetRefreshFunction(refresh);
+
+# wachtwoord voor een versleutelde schijf
+fun password(prompt, bullets) {
+    for (i = 0; i < n; i++) dots[i].SetY(-100);
+    global.box.sprite = Sprite(Image("box.png"));
+    bw = Image("box.png").GetWidth();
+    by = Y0 + H * 0.70;
+    global.box.sprite.SetPosition(X0 + W / 2 - bw / 2, by, 20);
+    txt = Image.Text(prompt, 0.92, 0.90, 0.92);
+    global.label = Sprite(txt);
+    global.label.SetPosition(X0 + W / 2 - txt.GetWidth() / 2, by - 40, 20);
+    max = 20;
+    for (i = 0; i < max; i++) {
+        if (!global.bul[i]) global.bul[i] = Sprite(dot);
+        if (i < bullets) global.bul[i].SetPosition(X0 + W / 2 - bw / 2 + 22 + i * 16, by + 16, 30);
+        else global.bul[i].SetY(-100);
+    }
+}
+Plymouth.SetDisplayPasswordFunction(password);
+fun normal() {
+    global.box.sprite = NULL; global.label = NULL;
+    for (i = 0; i < 20; i++) global.bul[i] = NULL;
+    for (i = 0; i < n; i++) dots[i].SetY(Y0 + H * 0.70);
+}
+Plymouth.SetDisplayNormalFunction(normal);
+
+msg.sprite = Sprite();
+fun message(text) {
+    im = Image.Text(text, 0.75, 0.72, 0.75);
+    msg.sprite.SetImage(im);
+    msg.sprite.SetPosition(X0 + W / 2 - im.GetWidth() / 2, Y0 + H * 0.90, 20);
+}
+Plymouth.SetMessageFunction(message);

@@ -1,0 +1,4 @@
+{
+  "KPlugin": { "Id": "novaos", "Name": "NovaOS", "Description": "Zwart glas met een rode rand", "Authors": [ { "Name": "NovaOS" } ], "License": "LGPL-2.1-or-later", "Version": "1.0" },
+  "X-Plasma-API": "5.0"
+}

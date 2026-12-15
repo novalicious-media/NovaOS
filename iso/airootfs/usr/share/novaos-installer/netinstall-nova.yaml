@@ -1,0 +1,32 @@
+- name: "NovaOS Gaming en Windows-apps"
+  description: "Steam, Proton, Lutris, Heroic en hulpmiddelen"
+  hidden: false
+  selected: true
+  critical: false
+  platform: "desktop"
+  packages:
+    - cachyos-gaming-meta
+    - cachyos-gaming-applications
+- name: "NovaOS Android-apps"
+  description: "Waydroid; Android zelf wordt pas gedownload bij de eerste app"
+  hidden: false
+  selected: true
+  critical: false
+  packages:
+    - waydroid
+- name: "NovaOS Console-sessie"
+  description: "Extra aanmeldkeuze die direct in Steam Big Picture start, voor een pc aan de tv"
+  hidden: false
+  selected: false
+  critical: false
+  platform: "desktop"
+  packages:
+    - gamescope-session-cachyos
+- name: "NovaOS Kantoor"
+  description: "LibreOffice met Nederlandse vertaling"
+  hidden: false
+  selected: false
+  critical: false
+  packages:
+    - libreoffice-fresh
+    - libreoffice-fresh-nl

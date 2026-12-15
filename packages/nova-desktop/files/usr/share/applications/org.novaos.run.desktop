@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=NovaOS App Runner
+Comment=Open Windows and Android apps
+Comment[nl]=Opent Windows-programma's en Android-apps
+Exec=nova-run %f
+Icon=novaos
+NoDisplay=true
+Terminal=false
+MimeType=application/x-ms-dos-executable;application/x-msdownload;application/vnd.microsoft.portable-executable;application/x-dosexec;application/x-msi;application/x-ms-shortcut;application/vnd.android.package-archive;

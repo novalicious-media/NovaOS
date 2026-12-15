@@ -1,0 +1,8 @@
+[Default Applications]
+application/x-ms-dos-executable=org.novaos.run.desktop
+application/x-msdownload=org.novaos.run.desktop
+application/vnd.microsoft.portable-executable=org.novaos.run.desktop
+application/x-dosexec=org.novaos.run.desktop
+application/x-msi=org.novaos.run.desktop
+application/x-ms-shortcut=org.novaos.run.desktop
+application/vnd.android.package-archive=org.novaos.run.desktop

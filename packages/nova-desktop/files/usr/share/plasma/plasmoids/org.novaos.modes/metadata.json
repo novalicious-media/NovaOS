@@ -1,0 +1,5 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": { "Id": "org.novaos.modes", "Name": "NovaOS modes", "Name[nl]": "NovaOS-standen", "Description": "Switch between normal, gaming, eco and minimal", "Icon": "novaos", "Category": "System Information", "Authors": [ { "Name": "NovaOS" } ], "License": "GPL-2.0-or-later", "Version": "1.0" },
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -1,0 +1,4 @@
+[KDE]
+AnimationDurationFactor=0.5
+LookAndFeelPackage=org.novaos.desktop
+SingleClick=false

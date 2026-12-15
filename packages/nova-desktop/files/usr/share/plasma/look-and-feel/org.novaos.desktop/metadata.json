@@ -1,0 +1,5 @@
+{
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "KPlugin": { "Id": "org.novaos.desktop", "Name": "NovaOS", "Description": "Zwart glas met rood", "Authors": [ { "Name": "NovaOS" } ], "License": "GPL-2.0-or-later" },
+  "X-Plasma-APIVersion": "2"
+}

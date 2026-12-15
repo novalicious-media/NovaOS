@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# nova-detect: bepaalt welke stand past bij deze computer.
+# Uitvoer: klasse=<console|mini|normaal> stand=<...> ram=<MB> gpu=<hardware|software>
+set -u
+SYS="${NOVA_SYS:-/sys}"; PROC="${NOVA_PROC:-/proc}"; DRI="${NOVA_DRI:-/dev/dri}"
+ram=$(awk '/^MemTotal:/{print int($2/1024)}' "$PROC/meminfo")
+vendor=$(cat "$SYS/class/dmi/id/sys_vendor" 2>/dev/null || true)
+gpu=software
+compgen -G "$DRI/renderD*" >/dev/null && gpu=hardware
+klasse=normaal stand=normaal
+if [[ $vendor == Valve* ]]; then klasse=console
+elif (( ram < 3800 )); then klasse=mini; fi
+if [[ $klasse == mini || $gpu == software ]]; then stand=minimaal; fi
+echo "klasse=$klasse stand=$stand ram=$ram gpu=$gpu"

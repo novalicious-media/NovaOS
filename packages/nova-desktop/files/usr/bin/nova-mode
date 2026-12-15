@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# nova-mode: wisselt tussen de vier standen van NovaOS.
+#   nova-mode normaal|gaming|zuinig|minimaal   stand kiezen
+#   nova-mode status                           huidige stand tonen
+set -u
+STATE="${XDG_CONFIG_HOME:-$HOME/.config}/novaos/mode"
+
+usage() { echo "Gebruik: nova-mode normaal|gaming|zuinig|minimaal|status"; }
+
+power() {   # beste beschikbare energieprofiel; niet elke pc kent 'performance'
+    command -v powerprofilesctl >/dev/null || return 0
+    local p
+    for p in "$@"; do powerprofilesctl set "$p" 2>/dev/null && return 0; done
+    return 0
+}
+
+kwin_effect() {   # naam aan|uit
+    local on=false verb=unloadEffect
+    [[ $2 == aan ]] && { on=true; verb=loadEffect; }
+    kwriteconfig6 --file kwinrc --group Plugins --key "${1}Enabled" --type bool "$on"
+    gdbus call --session --dest org.kde.KWin --object-path /Effects \
+        --method "org.kde.kwin.Effects.$verb" "$1" >/dev/null 2>&1 || true
+}
+
+style() {         # glas (novaos) of dicht (novaos-dicht)
+    command -v plasma-apply-desktoptheme >/dev/null || return 0
+    plasma-apply-desktoptheme "$1" >/dev/null 2>&1 || true
+}
+
+apply() {         # blur animatiefactor stijl energieprofielen...
+    local blur=$1 anim=$2 theme=$3; shift 3
+    kwin_effect blur "$blur"
+    kwin_effect contrast "$blur"      # tot en met Plasma 6.6 kijkt het thema hiernaar, daarna naar blur
+    kwriteconfig6 --notify --file kdeglobals --group KDE --key AnimationDurationFactor "$anim"
+    style "$theme"
+    power "$@"
+}
+
+case "${1:-}" in
+    normaal|normal)   m=normaal;  apply aan 0.5  novaos balanced ;;
+    gaming|game)      m=gaming;   apply uit 0.25 novaos-dicht performance balanced ;;
+    zuinig|eco)       m=zuinig;   apply uit 0    novaos-dicht power-saver balanced ;;
+    minimaal|minimal) m=minimaal; apply uit 0    novaos-dicht balanced ;;
+    status) cat "$STATE" 2>/dev/null || echo normaal; exit 0 ;;
+    -h|--help) usage; exit 0 ;;
+    *) usage >&2; exit 2 ;;
+esac
+mkdir -p "${STATE%/*}"
+echo "$m" > "$STATE"
+echo "$m"

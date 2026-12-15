@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install NovaOS
+Name[nl]=NovaOS installeren
+Exec=/usr/local/bin/nova-live --install
+Icon=novaos
+Terminal=false
+Categories=System;

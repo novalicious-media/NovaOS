@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -u
+R="${NOVA_ROOT:-}"
+set_key() {  # bestand sleutel waarde
+    if grep -q "^$2=" "$1"; then sed -i "s|^$2=.*|$2=$3|" "$1"; else printf '%s=%s\n' "$2" "$3" >> "$1"; fi
+}
+f="$R/etc/os-release"
+if [[ -e $f ]]; then
+    set_key "$f" NAME '"NovaOS"'
+    set_key "$f" PRETTY_NAME '"NovaOS"'
+    set_key "$f" ID cachyos
+    set_key "$f" ID_LIKE arch
+    set_key "$f" VARIANT '"NovaOS Desktop"'
+    set_key "$f" VARIANT_ID novaos
+    set_key "$f" ANSI_COLOR '"38;2;229;19;43"'
+    set_key "$f" LOGO novaos
+fi
+f="$R/etc/lsb-release"
+[[ -e $f ]] && set_key "$f" DISTRIB_DESCRIPTION '"NovaOS"'
+f="$R/etc/issue"
+[[ -e $f ]] && sed -i 's/\(CachyOS\|Arch\) Linux/NovaOS/g' "$f"
+exit 0

@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=NovaOS Live
+Exec=/usr/local/bin/nova-live
+Icon=novaos
