@@ -36,5 +36,18 @@ if (( ok >= 1 )); then      # 'NovaOS installeren' is de standaardknop: Enter op
         convert "$out/scherm.ppm" "$(printf '%s/installer-%03d.png' "$out" "$i")"
     done
 fi
+if (( ok >= 1 )); then      # logboek en versies in beeld, handig als het installatieprogramma niet opent
+    n=0
+    hmp "sendkey ret"; sleep 2; hmp "sendkey ctrl-alt-t"; sleep 12
+    while IFS= read -r regel; do
+        n=$((n+1)); python3 ci/typ.py "$sock" "clear; $regel\n"; sleep "${WACHT:-12}"
+        hmp "screendump $PWD/$out/scherm.ppm"; convert "$out/scherm.ppm" "$out/logboek-$n.png"
+    done <<'L'
+tail -n 30 ~/cachy-install.log | cut -c1-150
+pacman -Q plasma-desktop cachyos-calamares python; ls -d /usr/share/plasma/plasmoids/*kicker*; find /usr/share/icons/breeze-dark -name 'view-app-grid*'; ls /usr/lib/qt6/plugins/plasma/applets | grep -i kicker; which dbus-launch pkexec
+sudo nova-patch-installer; echo rc=$?; ls /usr/share/calamares/branding /etc/calamares /etc/calamares/modules | head -40
+pkexec-wrapper calamares -D6 2>&1 | cut -c1-150 | tail -n 25
+L
+fi
 rm -f "$out/scherm.ppm" "$out/vars.fd"
 (( ok >= 1 )) && echo "Geslaagd: het bureaublad staat in beeld." || { echo "Het bureaublad is niet herkend; bekijk de schermafdrukken."; exit 1; }
