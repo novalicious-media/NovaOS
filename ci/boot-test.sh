@@ -6,7 +6,8 @@ iso=$1 fw=$2 out=$3; mkdir -p "$out"; sock=$(mktemp -u); ok=0
 args=(-m 6G -smp 2 -cdrom "$iso" -boot d -vga virtio -display none -monitor "unix:$sock,server,nowait" -nic user)
 if [[ -r /dev/kvm && -w /dev/kvm ]]; then args+=(-enable-kvm -cpu host); fi
 if [[ $fw == uefi ]]; then
-    code=$(ls /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd 2>/dev/null | head -1)
+    for code in /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd ""; do [[ -e $code ]] && break; done
+    [[ -n $code ]] || { echo "UEFI-firmware (pakket ovmf) ontbreekt."; exit 1; }
     cp "${code/CODE/VARS}" "$out/vars.fd"
     args+=(-drive "if=pflash,format=raw,readonly=on,file=$code" -drive "if=pflash,format=raw,file=$out/vars.fd")
 fi
@@ -28,4 +29,12 @@ for i in $(seq 1 16); do
     echo "$((i*30)) s: rood=$r groen=$g"
     if (( r > 70 && r > 3*g )); then ok=$((ok+1)); (( ok >= 3 )) && break; fi
 done
+if (( ok >= 1 )); then      # 'NovaOS installeren' is de standaardknop: Enter opent het installatieprogramma
+    hmp "sendkey ret"
+    for i in 30 60 90 120 150; do
+        sleep 30; hmp "screendump $PWD/$out/scherm.ppm"
+        convert "$out/scherm.ppm" "$(printf '%s/installer-%03d.png' "$out" "$i")"
+    done
+fi
+rm -f "$out/scherm.ppm" "$out/vars.fd"
 (( ok >= 1 )) && echo "Geslaagd: het bureaublad staat in beeld." || { echo "Het bureaublad is niet herkend; bekijk de schermafdrukken."; exit 1; }

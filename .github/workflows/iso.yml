@@ -29,25 +29,8 @@ jobs:
           retention-days: 14
 
   starttest:
-    # start de ISO in een virtuele pc, met UEFI en met BIOS, en bewaart schermafdrukken
     needs: bouw
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        firmware: [uefi, bios]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: NovaOS-ISO, path: uit }
-      - name: Starten en fotograferen
-        run: |
-          sudo apt-get update -q && sudo apt-get install -yq qemu-system-x86 ovmf imagemagick
-          sudo chmod 666 /dev/kvm
-          bash ci/boot-test.sh uit/NovaOS-*.iso ${{ matrix.firmware }} beelden
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: starttest-${{ matrix.firmware }}
-          path: beelden/*
+    permissions:
+      contents: write
+      actions: read
+    uses: ./.github/workflows/starttest.yml
