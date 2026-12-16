@@ -1,0 +1,34 @@
+name: Installatietest
+# Volledige installatie op een virtuele schijf, los te starten voor een eerdere bouw. Foto's komen in de tak installtest.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Nummer van de bouw (uit het webadres van die bouw)
+        required: true
+permissions:
+  contents: write
+  actions: read
+jobs:
+  installeren:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: NovaOS-ISO
+          path: uit
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Installeren en opstarten
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq qemu-system-x86 ovmf python3-pil >/dev/null
+          sudo chmod 666 /dev/kvm
+          /usr/bin/python3 -u ci/install-test.py uit/NovaOS-*.iso beelden
+      - name: Schermafdrukken bewaren
+        if: always()
+        run: |
+          cd beelden && git init -q -b installtest && git add -- *.png
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Schermafdrukken installatietest"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD

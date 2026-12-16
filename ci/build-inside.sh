@@ -40,7 +40,7 @@ cala=$(ls "$C"/cachyos-calamares-[0-9]*.zst); kpm=$(ls "$C"/kpmcore-[0-9]*.zst)
 nodig=$(so "$cala"); heeft=$(so "$kpm"); echo "Nodig: $nodig, aanwezig: $heeft"
 if [[ $nodig != "$heeft" ]]; then
     A=https://archive.archlinux.org/packages/k/kpmcore; kpm=
-    for f in $(curl -fsSL "$A/" | grep -oE 'href="kpmcore-[0-9][^"]*x86_64\.pkg\.tar\.zst"' | cut -d'"' -f2 | sort -rV | head -12); do
+    for f in $(curl -fsSL "$A/" | grep -oE 'href="kpmcore-[0-9][^"]*x86_64\.pkg\.tar\.zst"' | grep -vE '\.[789][0-9]-[0-9]' | cut -d'"' -f2 | sort -rV | head -12); do
         curl -fsSL "$A/$f" -o "$C/oud.zst"
         [[ $(so "$C/oud.zst") == "$nodig" ]] || continue
         curl -fsSL "$A/$f.sig" -o "$C/oud.zst.sig"; pacman-key --verify "$C/oud.zst.sig" "$C/oud.zst"
