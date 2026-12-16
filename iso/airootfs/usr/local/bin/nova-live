@@ -17,8 +17,10 @@ start_install() {
             'Installing needs internet. Connect using the network icon at the top right, then continue.')" || return 0
     done
     kdialog --title NovaOS --passivepopup "$(t 'Installatieprogramma wordt gestart...' 'Starting the installer...')" 10 &
-    if ! /usr/local/bin/calamares-online.sh; then
-        kdialog --title NovaOS --error "$(t 'Het installatieprogramma stopte met een fout. Logboek: ~/cachy-install.log' 'The installer stopped with an error. Log: ~/cachy-install.log')"
+    if ! /usr/local/bin/calamares-online.sh 2> >(tee /tmp/nova-installer-fout.log >&2); then
+        kdialog --title NovaOS --error "$(t 'Het installatieprogramma stopte met een fout. Logboek: ~/cachy-install.log' 'The installer stopped with an error. Log: ~/cachy-install.log')
+
+$(tail -n 4 /tmp/nova-installer-fout.log | cut -c1-300)"
     fi
 }
 

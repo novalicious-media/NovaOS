@@ -1,11 +1,11 @@
 # NovaOS-bureaublad: thema, standen, app-starter en naamgeving.
 pkgname=nova-desktop
-pkgver=1.0.0
+pkgver=1.0.1
 pkgrel=1
 pkgdesc='NovaOS: zwart-rood glazen bureaublad, standen en app-starter bovenop CachyOS'
 arch=('any')
 license=('GPL-3.0-or-later')
-depends=('bash' 'python' 'glib2' 'kconfig' 'kdialog' 'plasma-desktop' 'plasma-workspace' 'breeze')
+depends=('bash' 'python' 'glib2' 'kconfig' 'kdialog' 'plasma-desktop' 'plasma-workspace' 'kdeplasma-addons' 'breeze')
 optdepends=('umu-launcher: Windows-programma'\''s'
             'proton-cachyos-slr: Windows-programma'\''s'
             'waydroid: Android-apps'

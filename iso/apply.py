@@ -33,16 +33,17 @@ edit("archiso/pacman.conf", (r"^\[cachyos\]$", f"[nova]\nSigLevel = Optional Tru
 shutil.copytree(here / "airootfs", A / "airootfs", dirs_exist_ok=True)
 pkg = A / "airootfs/opt/novaos/pkg"
 pkg.mkdir(parents=True, exist_ok=True)
-shutil.copy(repo / "nova-desktop.pkg.tar.zst", pkg / "nova-desktop.pkg.tar.zst")
+for n in ("nova-desktop", "reserve-cachyos-calamares", "reserve-kpmcore"):
+    shutil.copy(repo / f"{n}.pkg.tar.zst", pkg / f"{n}.pkg.tar.zst")
 edit("archiso/airootfs/usr/local/bin/calamares-online.sh",
      (r'^([ \t]*)(sudo cp "/usr/share/calamares/settings_\$\{mode\}\.conf" /etc/calamares/settings\.conf)$',
-      r'\1\2\n\1sudo /usr/local/bin/nova-patch-installer >> "$log" 2>&1 || { echo "nova-patch-installer mislukt, zie $log"; exit 1; }'))
+      r'\1sudo /usr/local/bin/nova-check-installer >> "$log" 2>&1 || { echo "Het installatieprogramma past niet bij deze systeembibliotheken, zie $log" >&2; exit 1; }\n\1\2\n\1sudo /usr/local/bin/nova-patch-installer >> "$log" 2>&1 || { echo "nova-patch-installer mislukt, zie $log" >&2; exit 1; }'))
 
 # 3. naam
 edit("archiso/profiledef.sh",
      (r'^iso_name=.*$', 'iso_name="novaos"'), (r'^iso_label="COS_', 'iso_label="NOVAOS_'),
      (r'^iso_publisher=.*$', 'iso_publisher="NovaOS"'), (r'^iso_application=.*$', 'iso_application="NovaOS Live"'),
-     (r'^file_permissions=\($', 'file_permissions=(\n  ["/usr/local/bin/nova-live"]="0:0:755"\n  ["/usr/local/bin/nova-patch-installer"]="0:0:755"\n'
+     (r'^file_permissions=\($', 'file_permissions=(\n  ["/usr/local/bin/nova-live"]="0:0:755"\n  ["/usr/local/bin/nova-patch-installer"]="0:0:755"\n  ["/usr/local/bin/nova-check-installer"]="0:0:755"\n'
                                 '  ["/etc/skel/Desktop/novaos-install.desktop"]="0:0:755"'))
 edit("util-iso.sh", (r'/cachyos-\$\(date --date', '/novaos-$(date --date'), (r'vars\+=\("cachyos"\)', 'vars+=("novaos")'),
      (r"Welcome to your .*CachyOS.*$", "Welkom bij NovaOS!"),

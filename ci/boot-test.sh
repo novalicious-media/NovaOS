@@ -3,7 +3,8 @@
 # Slaagt als het NovaOS-bureaublad (veel rood en zwart) in beeld komt.
 set -euo pipefail
 iso=$1 fw=$2 out=$3; mkdir -p "$out"; sock=$(mktemp -u); ok=0
-args=(-m 6G -smp 2 -cdrom "$iso" -boot d -vga virtio -display none -monitor "unix:$sock,server,nowait" -nic user)
+qemu-img create -q -f qcow2 "$out/schijf.qcow2" 60G
+args=(-m 6G -smp 4 -cdrom "$iso" -boot d -vga virtio -display none -monitor "unix:$sock,server,nowait" -nic user -device qemu-xhci -device usb-tablet -drive "file=$out/schijf.qcow2,if=virtio,format=qcow2")
 if [[ -r /dev/kvm && -w /dev/kvm ]]; then args+=(-enable-kvm -cpu host); fi
 if [[ $fw == uefi ]]; then
     for code in /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd ""; do [[ -e $code ]] && break; done
@@ -36,7 +37,12 @@ if (( ok >= 1 )); then      # 'NovaOS installeren' is de standaardknop: Enter op
         convert "$out/scherm.ppm" "$(printf '%s/installer-%03d.png' "$out" "$i")"
     done
 fi
-if (( ok >= 1 )); then      # logboek en versies in beeld, handig als het installatieprogramma niet opent
+if (( ok >= 1 )); then      # door de schermen van het installatieprogramma bladeren (Alt+N = volgende)
+    for i in 1 2 3 4 5; do
+        hmp "sendkey alt-n"; sleep 6; hmp "screendump $PWD/$out/scherm.ppm"; convert "$out/scherm.ppm" "$out/stap-$i.png"
+    done
+fi
+if (( ok >= 1 )) && [[ ${LOGBOEK:-} == 1 ]]; then      # logboek en versies in beeld, handig als het installatieprogramma niet opent
     n=0
     hmp "sendkey ret"; sleep 2; hmp "sendkey ctrl-alt-t"; sleep 12
     while IFS= read -r regel; do
@@ -49,5 +55,5 @@ sudo nova-patch-installer; echo rc=$?; ls /usr/share/calamares/branding /etc/cal
 pkexec-wrapper calamares -D6 2>&1 | cut -c1-150 | tail -n 25
 L
 fi
-rm -f "$out/scherm.ppm" "$out/vars.fd"
+rm -f "$out/scherm.ppm" "$out/vars.fd" "$out/schijf.qcow2"
 (( ok >= 1 )) && echo "Geslaagd: het bureaublad staat in beeld." || { echo "Het bureaublad is niet herkend; bekijk de schermafdrukken."; exit 1; }

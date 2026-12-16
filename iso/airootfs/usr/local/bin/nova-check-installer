@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Controleert of alle bibliotheken van het installatieprogramma er zijn en herstelt dat zo nodig:
+# eerst met een nieuwere kpmcore van internet, anders met de reservepakketten op de stick.
+set -u
+R="${NOVA_ROOT:-}"
+missing() {
+    local run=(bash -c)
+    [[ -n $R ]] && run=(chroot "$R" bash -c)
+    "${run[@]}" 'ldd /usr/bin/calamares /usr/lib/libcalamares*.so /usr/lib/calamares/modules/*/*.so 2>/dev/null' | awk '/not found/{print $1}' | sort -u
+}
+m=$(missing); [[ -z $m ]] && { echo "Installatieprogramma is compleet."; exit 0; }
+echo "Ontbrekende bibliotheken: $m"
+[[ ${NOVA_CHECK_ONLY:-} == 1 ]] && exit 1
+pacman -S --noconfirm kpmcore
+[[ -z $(missing) ]] && { echo "Hersteld met nieuwere kpmcore."; exit 0; }
+pacman -Udd --noconfirm /opt/novaos/pkg/reserve-*.pkg.tar.zst
+m=$(missing); [[ -z $m ]] && { echo "Hersteld met reservepakketten."; exit 0; }
+echo "Nog steeds ontbrekend: $m"; exit 1

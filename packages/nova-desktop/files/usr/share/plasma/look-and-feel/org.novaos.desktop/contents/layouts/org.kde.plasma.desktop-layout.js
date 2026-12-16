@@ -1,4 +1,10 @@
 // NovaOS-indeling: bovenbalk met menu, standen en systeemvak; zwevend dock onderin.
+// alleen programma's tonen die er zijn (op de live-stick ontbreekt Steam bijvoorbeeld)
+function present(list) {
+    return list.filter(function (x) {
+        return x.indexOf("preferred://") === 0 || applicationExists(x.replace("applications:", "").replace(/\.desktop$/, ""));
+    });
+}
 var top_ = new Panel;
 top_.location = "top";
 top_.height = 2 * Math.round(gridUnit * 1.7 / 2);
@@ -9,7 +15,7 @@ var menu = top_.addWidget("org.kde.plasma.kickoff");
 menu.currentConfigGroup = ["General"];
 menu.writeConfig("icon", "/usr/share/icons/hicolor/scalable/apps/novaos.svg");
 menu.writeConfig("favoritesPortedToKAstats", false);
-menu.writeConfig("favorites", ["preferred://browser", "org.kde.dolphin.desktop", "steam.desktop", "systemsettings.desktop", "org.kde.konsole.desktop"]);
+menu.writeConfig("favorites", present(["preferred://browser", "org.kde.dolphin.desktop", "steam.desktop", "systemsettings.desktop", "org.kde.konsole.desktop"]));
 
 top_.addWidget("org.kde.plasma.appmenu");
 top_.addWidget("org.kde.plasma.panelspacer");
@@ -30,19 +36,21 @@ dock.floating = true;
 dock.opacity = "translucent";
 dock.hiding = "dodgewindows";
 
-var pad = dock.addWidget("org.kde.plasma.kickerdash");
-pad.currentConfigGroup = ["General"];
-pad.writeConfig("icon", "view-app-grid-symbolic");
+if (knownWidgetTypes.indexOf("org.kde.plasma.kickerdash") >= 0) {   // zit in kdeplasma-addons
+    var pad = dock.addWidget("org.kde.plasma.kickerdash");
+    pad.currentConfigGroup = ["General"];
+    pad.writeConfig("icon", "/usr/share/icons/hicolor/scalable/apps/novaos-apps.svg");
+}
 
 var tasks = dock.addWidget("org.kde.plasma.icontasks");
 tasks.currentConfigGroup = ["General"];
-tasks.writeConfig("launchers", [
+tasks.writeConfig("launchers", present([
     "preferred://filemanager",
     "preferred://browser",
     "applications:steam.desktop",
     "applications:org.kde.konsole.desktop",
     "applications:systemsettings.desktop"
-]);
+]));
 dock.addWidget("org.kde.plasma.trash");
 
 var all = desktopsForActivity(currentActivity());
