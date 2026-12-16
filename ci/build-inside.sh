@@ -40,8 +40,11 @@ cala=$(ls "$C"/cachyos-calamares-[0-9]*.zst); kpm=$(ls "$C"/kpmcore-[0-9]*.zst)
 nodig=$(so "$cala"); heeft=$(so "$kpm"); echo "Nodig: $nodig, aanwezig: $heeft"
 if [[ $nodig != "$heeft" ]]; then
     A=https://archive.archlinux.org/packages/k/kpmcore; kpm=
-    for f in $(curl -fsSL "$A/" | grep -oE 'href="kpmcore-[0-9][^"]*x86_64\.pkg\.tar\.zst"' | grep -vE '\.[789][0-9]-[0-9]' | cut -d'"' -f2 | sort -rV | head -12); do
-        curl -fsSL "$A/$f" -o "$C/oud.zst"
+    # eerst precies de versie waarmee het installatieprogramma is gebouwd, daarna andere stabiele versies
+    gebouwd=$(bsdtar -xOf "$cala" .BUILDINFO | sed -n 's/^installed = \(kpmcore-[0-9].*\)$/\1/p' | head -1); echo "Gebouwd met: ${gebouwd:-onbekend}"
+    lijst=$(curl -fsSL "$A/" | grep -oE 'href="kpmcore-[0-9][^"]*x86_64\.pkg\.tar\.zst"' | grep -vE '\.[789][0-9]-[0-9]' | cut -d'"' -f2 | sort -rV | head -12)
+    for f in ${gebouwd:+$gebouwd.pkg.tar.zst} $lijst; do
+        curl -fsSL "$A/$f" -o "$C/oud.zst" || continue
         [[ $(so "$C/oud.zst") == "$nodig" ]] || continue
         curl -fsSL "$A/$f.sig" -o "$C/oud.zst.sig"; pacman-key --verify "$C/oud.zst.sig" "$C/oud.zst"
         mv "$C/oud.zst" "$W/repo/$f"; kpm="$W/repo/$f"; (cd "$W/repo" && repo-add -q nova.db.tar.gz "$f")
