@@ -64,7 +64,7 @@ def stap(im):
     """Welke stap licht rood op in de balk onder in het installatieprogramma?"""
     for naam, x in STAPPEN.items():
         if im.size == (1280, 800) and any(all(rood(im.getpixel((x+dx, y))) for dx in (-30, 30)) and im.getpixel((x+45, y)) != im.getpixel((x-30, y)) or
-               all(rood(im.getpixel((x+dx, y+k))) for dx in (-28, 28) for k in (-8, 8)) for y in range(660, 780, 3)):
+               all(rood(im.getpixel((x+dx, y+k))) for dx in (-28, 28) for k in (-8, 8)) for y in range(660, 793, 3)):
             return naam
 
 
@@ -92,7 +92,7 @@ time.sleep(5); vm.click(105, 257); time.sleep(4); vm.shot("20-schijf"); vm.key("
 vm.key("alt", "n"); wacht(vm, "gebruiker", 60); time.sleep(3)
 vm.type("Nova"); vm.key("tab"); vm.key("tab"); vm.key("tab"); vm.type("Nova-test-2026"); vm.key("tab"); vm.type("Nova-test-2026"); time.sleep(2); vm.shot("40-gebruiker")
 vm.key("alt", "n"); wacht(vm, "overzicht", 40); time.sleep(3); vm.shot("50-overzicht")
-vm.key("alt", "n"); time.sleep(3); vm.shot("51-bevestigen"); vm.key("alt", "i"); wacht(vm, "installeren", 40)
+vm.key("alt", "i"); time.sleep(4); vm.shot("51-bevestigen"); vm.key("ret"); wacht(vm, "installeren", 40)
 wacht(vm, "klaar", 3600, 150); time.sleep(5); vm.shot("60-klaar"); vm.stop()
 
 print("Opstarten vanaf de schijf", flush=True); vm = VM()
