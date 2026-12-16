@@ -80,6 +80,13 @@ def main():
     new[f] = sub(f.read_text(), r"^(plymouth_theme(?:_amdgpu)?):.*$", r"\1: novaos", "plymouth_theme", count=0)
     f = CAL / "scripts/bootloader-post-setup"
     new[f] = f.read_text().replace('TARGET_OS_NAME="CachyOS"', 'TARGET_OS_NAME="NovaOS"')
+    # opstartmenu: zelfde naam als in os-release, anders ontstaat er een lege regel en start de pc niet vanzelf
+    f = ROOT / "usr/lib/calamares/modules/bootloader/main.py"
+    new[f] = sub(f.read_text(), r"/\+CachyOS", "/+NovaOS", "naam in het Limine-menu", count=0)
+    f = CAL / "modules/bootloader.conf"
+    new[f] = sub(f.read_text(), r"^limineSplashLogo:.*$", 'limineSplashLogo: "/usr/share/novaos/novaos-limine.png"', "limineSplashLogo")
+    f = CAL / "modules/users.conf"
+    new[f] = sub(f.read_text(), r'^(\s+template:\s*)"cachyos-', r'\1"novaos-', "computernaam in users.conf")
     for n in ("copy", "install"):
         new[CAL / f"modules/shellprocess_nova_{n}.conf"] = (OURS / f"shellprocess_nova_{n}.conf").read_text()
 

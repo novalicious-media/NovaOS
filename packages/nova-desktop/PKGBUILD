@@ -1,6 +1,6 @@
 # NovaOS-bureaublad: thema, standen, app-starter en naamgeving.
 pkgname=nova-desktop
-pkgver=1.0.1
+pkgver=1.0.2
 pkgrel=1
 pkgdesc='NovaOS: zwart-rood glazen bureaublad, standen en app-starter bovenop CachyOS'
 arch=('any')
